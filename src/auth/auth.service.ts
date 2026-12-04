@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { loginPartialDto } from './DTO/PartialLogin.dto';
 import { Result } from 'src/SharedServices/Result';
@@ -263,4 +263,8 @@ export class AuthService {
         }
         return result;
         }
+
+    async test (){
+        throw new BadRequestException("chi chi bad ")
+    }
     }

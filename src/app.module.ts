@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -19,6 +20,9 @@ import { ServeStaticModule } from "@nestjs/serve-static";
 import { join } from "path";
 import { AnalyticsModule } from './analytics/analytics.module';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ApiResponseInterceptor } from './common/interceptors/api-response.interceptor';
+import { HttpLoggingInterceptor } from './common/interceptors/http-logging.interceptor';
+import { createPostgresConnectionOptions } from './database/database.config';
 
 @Module({
   imports: [ServeStaticModule.forRoot({
@@ -29,17 +33,10 @@ import { ThrottlerModule } from '@nestjs/throttler';
     expandVariables:true,
     envFilePath:'.env'
   }),AuthModule, WebsockModule, TypeOrmModule.forRoot({
-    type:'postgres',
-    host: process.env.DBHost ?? 'localhost',
-    port: Number(process.env.DBport ?? 5432),
-    username: process.env.DBusername,
-    password: process.env.DBpassword,
-    database: process.env.database,
-    extra: {
-      options: `-c timezone=${process.env.DBtimezone ?? 'Asia/Dhaka'}`,
-    },
+    ...createPostgresConnectionOptions(),
     autoLoadEntities:true,
-    synchronize:true
+    synchronize:false,
+    migrationsRun:false,
   }),
   ThrottlerModule.forRoot({
     throttlers:[{
@@ -50,6 +47,16 @@ import { ThrottlerModule } from '@nestjs/throttler';
   , UserModule, ResturantModule, MailModule, VerificationRequestModule, FilesModule, MenuModule, TablesModule, OrderModule, PaymentModule, WalletModule, AnalyticsModule],
   
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: HttpLoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ApiResponseInterceptor,
+    },
+  ],
 })
 export class AppModule {}

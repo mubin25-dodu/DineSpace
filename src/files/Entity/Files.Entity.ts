@@ -54,6 +54,24 @@ export class Files {
     @Column({ type: "uuid", nullable: true })
     MenuId?: string;
 
+    @Column({ type: "varchar", length: 255, nullable: true })
+    publicId?: string | null;
+
+    @Column({ type: "varchar", length: 50, nullable: true })
+    resourceType?: string | null;
+
+    @Column({ type: "varchar", length: 32, nullable: true })
+    format?: string | null;
+
+    @Column({ type: "int", nullable: true })
+    width?: number | null;
+
+    @Column({ type: "int", nullable: true })
+    height?: number | null;
+
+    @Column({ type: "varchar", length: 32, nullable: true })
+    storageProvider?: string | null;
+
     @ManyToOne(() => menu, (menu) => menu.images, {
         nullable: true,
         onDelete: "CASCADE",

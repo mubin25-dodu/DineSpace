@@ -1,11 +1,17 @@
 import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
-import { ApiBearerAuth } from 'node_modules/@nestjs/swagger/dist/decorators/api-bearer.decorator';
+import { ApiBearerAuth } from '@nestjs/swagger';
 import { jwtGuard } from 'src/auth/jwtGuard.guard';
 import { RolesGuard } from 'src/auth/Role/Roles.Guard';
 import { Roles } from 'src/auth/Role/Roles.decorator';
 import { Result } from 'src/SharedServices/Result';
-import { Pagination, DateFilter } from 'src/SharedServices/pagnation';
+import { DateFilter } from 'src/SharedServices/pagnation';
+
+interface AuthenticatedRequest {
+  user: {
+    userId: string;
+  };
+}
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -17,7 +23,7 @@ export class AnalyticsController {
   @Get('fullAnalyticsMonthly/:resturantId')
   fullAnalytics(
     @Param('resturantId') resturantId: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query('month') month?: number,
     @Query('year') year?: number,
   ): Promise<Result<unknown>> {
@@ -35,7 +41,7 @@ export class AnalyticsController {
   @Get('menuanalytics/:resturantId')
   menuanalytics(
     @Param('resturantId') resturantId: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query() datefilter?: DateFilter,
   ): Promise<Result<unknown>> {
     return this.analyticsService.menuanalytics(

@@ -22,8 +22,8 @@ export class AuthController {
   }
 
   @Post("test")
-  async a(@Body() data: loginPartialDto):Promise<Result<loginPartialDto>>{
-    return await this.authService.mailverification(data);
+  async a():Promise<unknown>{
+    return await this.authService.test();
   }
 
   @Post("register/:uid")

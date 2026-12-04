@@ -21,18 +21,59 @@ $ npm install
 Create a `.env` file in the root directory with the following variables:
 
 ```
+DBHost=localhost
+DBport=5432
 DBusername=postgres
-DBpassword=mubindb
+DBpassword=replace_with_a_local_database_password
 database=DineSpaceDB
 DBtimezone=Asia/Dhaka
 emailhost=smtp.gmail.com
 emailport=587
-emailpass=your_app_password
+emailpass=replace_with_an_email_app_password
 emailuser=your_email@gmail.com
-secretjwtkey=testkey
+secretjwtkey=replace_with_a_long_random_secret
 PORT=3000
 FRONTEND_URL=http://localhost:3000
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 ```
+
+Never commit `.env` or use the example values in a deployed environment. Production
+must provide `DBHost`, `DBusername`, `DBpassword`, `database`, `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` through its secret/environment manager.
+
+## Database schema changes
+
+TypeORM schema synchronization is disabled. Application startup does not alter the
+database schema or automatically run migrations. The existing PostgreSQL database
+and its data are retained as the starting schema; migration history begins with the
+first reviewed migration created after this change.
+
+Generate and inspect a migration after changing entities:
+
+```bash
+npm run migration:generate -- src/database/migrations/DescriptiveChangeName
+```
+
+Review the generated SQL before applying it. For local development, inspect or run
+migrations explicitly:
+
+```bash
+npm run migration:show
+npm run migration:run
+npm run migration:revert
+```
+
+For production, build first, take a verified database backup, apply the reviewed
+migration to staging, and then run `npm run migration:run:prod` as a deployment
+step before starting the new application version. Do not run migrations
+automatically on every application instance at startup.
+
+The existing database must remain schema-compatible with the current entity
+definitions. For a new empty database, create and review an initial schema
+migration before deployment; this migration setup does not recreate the existing
+schema automatically.
 
 ## Compile and run the project
 
@@ -48,6 +89,14 @@ $ npm run start:prod
 ```
 
 ## API Endpoints
+
+The global HTTP interceptors log each matched request's method, route template,
+status code, and duration, and wrap successful raw HTTP responses as
+`{ "Success": true, "Data": ... }`. Existing `Result` responses pass through
+unchanged. Request and response bodies are not logged. Errors handled by the
+global exception filter use the same `Success`, `Data`, and `Message` fields
+alongside the HTTP status, timestamp, and path. Client errors are logged as
+warnings and server errors as errors.
 
 ### Authentication Endpoints
 

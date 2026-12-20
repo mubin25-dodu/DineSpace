@@ -23,6 +23,12 @@ export class MenuDto{
     @Min(1)
 	price!: number;
 
+	@ApiProperty({ required: false, nullable: true })
+	@IsOptional()
+	@IsNumber()
+	@Min(1)
+	discountPrice?: number | null;
+
 	@ApiProperty({ required: false })
 	@IsOptional()
 	@IsString()

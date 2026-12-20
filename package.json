@@ -17,6 +17,8 @@
     "migration:run": "node -r tsconfig-paths/register ./node_modules/typeorm/cli-ts-node-commonjs.js migration:run -d src/database/data-source.ts",
     "migration:revert": "node -r tsconfig-paths/register ./node_modules/typeorm/cli-ts-node-commonjs.js migration:revert -d src/database/data-source.ts",
     "migration:run:prod": "node -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js",
+    "seed": "node -r tsconfig-paths/register -r ts-node/register src/database/seeds/seed.ts",
+    "seed:reset": "node -r tsconfig-paths/register -r ts-node/register src/database/seeds/seed.ts --reset",
     "vercel-build": "npm run build",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",

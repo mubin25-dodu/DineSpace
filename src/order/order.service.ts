@@ -53,58 +53,48 @@ export class OrderService {
 
     async getOrderStatusSummaries(data: CheckOrderStatusDto): Promise<Result<OrderStatusSummary[]>> {
         const result = new Result<OrderStatusSummary[]>();
-        try {
-            const orders = await this.ordrepo.find({
-                where: { id: In(data.orderIds) },
-                relations: { table: { resturant: true } },
-            });
+        const orders = await this.ordrepo.find({
+            where: { id: In(data.orderIds) },
+            relations: { table: { resturant: true } },
+        });
 
-            const ordersById = new Map(orders.map((order) => [order.id, order]));
-            result.Data = data.orderIds
-                .map((id) => ordersById.get(id))
-                .filter((order): order is Order => order !== undefined && order.table?.resturant !== undefined)
-                .map((order) => ({
-                    id: order.id,
-                    status: order.OrderStatus,
-                    orderedTime: order.OrderTime,
-                    restaurant: {
-                        id: order.table!.resturant!.id,
-                        name: order.table!.resturant!.resturantName,
-                        address: order.table!.resturant!.address,
-                    },
-                }));
-            result.Message = `${result.Data.length} order status summaries found`;
-        } catch (e) {
-            result.Message = String(e);
-            result.Success = false;
-        }
+        const ordersById = new Map(orders.map((order) => [order.id, order]));
+        result.Data = data.orderIds
+            .map((id) => ordersById.get(id))
+            .filter((order): order is Order => order !== undefined && order.table?.resturant !== undefined)
+            .map((order) => ({
+                id: order.id,
+                status: order.OrderStatus,
+                orderedTime: order.OrderTime,
+                restaurant: {
+                    id: order.table!.resturant!.id,
+                    name: order.table!.resturant!.resturantName,
+                    address: order.table!.resturant!.address,
+                },
+            }));
+        result.Message = `${result.Data.length} order status summaries found`;
         return result;
     }
 
     async getOrderById(id: string): Promise<Result<Order>> {
         const result = new Result<Order>();
-        try {
-            const order = await this.ordrepo.findOne({
-                where: { id },
-                relations: {
-                    table: { resturant: true },
-                    orderitems: { menu: { images: true } },
-                    payment: true,
-                },
-            });
+        const order = await this.ordrepo.findOne({
+            where: { id },
+            relations: {
+                table: { resturant: true },
+                orderitems: { menu: { images: true } },
+                payment: true,
+            },
+        });
 
-            if (!order) {
-                result.Message = 'Order not found';
-                result.Success = false;
-                return result;
-            }
-
-            result.Data = order;
-            result.Message = 'Order found';
-        } catch (e) {
-            result.Message = String(e);
+        if (!order) {
+            result.Message = 'Order not found';
             result.Success = false;
+            return result;
         }
+
+        result.Data = order;
+        result.Message = 'Order found';
         return result;
     }
 
@@ -114,226 +104,202 @@ export class OrderService {
         user: any,
     ): Promise<Result<Order[]>> {
         const result = new Result<Order[]>();
-        try {
-            if (user.role !== 'admin') {
-                const restaurant = await this.resrepo.findOne({
-                    where: { id: resturantId, ownerid: user.userId },
-                });
-                if (!restaurant) {
-                    result.Success = false;
-                    result.Message = 'Restaurant not found or access denied';
-                    return result;
-                }
-            }
-
-            const orderWhere: FindOptionsWhere<Order> = {
-                table: { resturantid: resturantId },
-            };
-
-            if (filters.status && filters.status !== 'All' ) {
-                orderWhere.OrderStatus = filters.status;
-            }
-
-            const where: FindOptionsWhere<Order>[] = filters.searchTerm
-                ? [
-                    {
-                        ...orderWhere,
-                        id: Like(`%${filters.searchTerm}%`),
-                    },
-                    {
-                        ...orderWhere,
-                        customerPhone: Raw(
-                            (alias) => `CAST(${alias} AS TEXT) LIKE :searchTerm`,
-                            { searchTerm: `%${filters.searchTerm}%` },
-                        ),
-                    },
-                ]
-                : [orderWhere];
-
-            const orders = await this.ordrepo.find({
-                where,
-                relations: {
-                    orderitems: { menu: true },
-                    table: true,
-                    payment: true,
-                    addOnOrders: { payment: true, addOnOrderItems: { menu: true } },
-                },
-                order: { OrderTime: 'DESC' },
+        if (user.role !== 'admin') {
+            const restaurant = await this.resrepo.findOne({
+                where: { id: resturantId, ownerid: user.userId },
             });
-
-            result.Data = orders;
-            result.Message = `${orders.length} Orders found`;
-        } catch (e) {
-            result.Message = String(e);
-            result.Success = false;
+            if (!restaurant) {
+                result.Success = false;
+                result.Message = 'Restaurant not found or access denied';
+                return result;
+            }
         }
+
+        const orderWhere: FindOptionsWhere<Order> = {
+            table: { resturantid: resturantId },
+        };
+
+        if (filters.status && filters.status !== 'All') {
+            orderWhere.OrderStatus = filters.status;
+        }
+
+        const where: FindOptionsWhere<Order>[] = filters.searchTerm
+            ? [
+                {
+                    ...orderWhere,
+                    id: Like(`%${filters.searchTerm}%`),
+                },
+                {
+                    ...orderWhere,
+                    customerPhone: Raw(
+                        (alias) => `CAST(${alias} AS TEXT) LIKE :searchTerm`,
+                        { searchTerm: `%${filters.searchTerm}%` },
+                    ),
+                },
+            ]
+            : [orderWhere];
+
+        const orders = await this.ordrepo.find({
+            where,
+            relations: {
+                orderitems: { menu: true },
+                table: true,
+                payment: true,
+                addOnOrders: { payment: true, addOnOrderItems: { menu: true } },
+            },
+            order: { OrderTime: 'DESC' },
+        });
+
+        result.Data = orders;
+        result.Message = `${orders.length} Orders found`;
         return result;
     }
-    
-    async getall(id:string, pageQuery: GetOrdersPageQueryDto, user:any):Promise<Result<Order[]>> {
-            const result = new Result<Order[]>();
-            try {
-                const pageSize = 50;
-                const skip = (pageQuery.page - 1) * pageSize;
-                if(user.role == "admin"){
-                    const [getresturent, totalOrders] = await this.ordrepo.findAndCount({
-                        relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
-                        where:{table:{ reservationId:id }},
-                        order: { OrderTime: 'DESC' },
-                        skip,
-                        take: pageSize,
-                    });
-                
-                result.Data = getresturent;
-                result.TotalOrders = totalOrders;
-                result.Message = `${getresturent.length} Orders found`;
-                return result;
-                }
 
-                const [getresturent, totalOrders] = await this.ordrepo.findAndCount({
-                    relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
-                    where: {
-                        table: {
-                            resturantid: id,
-                            resturant: { ownerid: user.userId },
-                        },
-                    },
-                    order: { OrderTime: 'DESC' },
-                     skip,
-                     take: pageSize,
-                 });
-                result.Data = getresturent;
-                 result.TotalOrders = totalOrders;
-                result.Message = `${getresturent.length} Orders found`;
-            } catch (e) {
-                result.Message = String(e);
-                result.Success = false;
-            }
-               return result;
+    async getall(id:string, pageQuery: GetOrdersPageQueryDto, user:any):Promise<Result<Order[]>> {
+        const result = new Result<Order[]>();
+        const pageSize = 50;
+        const skip = (pageQuery.page - 1) * pageSize;
+        if(user.role == "admin"){
+            const [getresturent, totalOrders] = await this.ordrepo.findAndCount({
+                relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
+                where:{table:{ reservationId:id }},
+                order: { OrderTime: 'DESC' },
+                skip,
+                take: pageSize,
+            });
+
+            result.Data = getresturent;
+            result.TotalOrders = totalOrders;
+            result.Message = `${getresturent.length} Orders found`;
+            return result;
+        }
+
+        const [getresturent, totalOrders] = await this.ordrepo.findAndCount({
+            relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
+            where: {
+                table: {
+                    resturantid: id,
+                    resturant: { ownerid: user.userId },
+                },
+            },
+            order: { OrderTime: 'DESC' },
+            skip,
+            take: pageSize,
+        });
+        result.Data = getresturent;
+        result.TotalOrders = totalOrders;
+        result.Message = `${getresturent.length} Orders found`;
+        return result;
     }
 
     async getTodaysorders ( id:string , user:any):Promise<Result<Order[]>> {
-            const result = new Result<Order[]>();
-            try {
-                const todayInBangladesh = Raw(
-                    (column) =>
-                        `${column} >= DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') AND ${column} < DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') + INTERVAL '1 day'`,
-                );
-                if(user.role == "admin"){
-                    const getresturent = await this.ordrepo.find({relations:{orderitems:{menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}}} , where:{OrderTime: todayInBangladesh , table:{
-                    reservationId:id 
-                }}});
-                
-                result.Data = getresturent ?? [];
-                result.Message = `${getresturent.length} Orders found`;
-                return result;
-                }
+        const result = new Result<Order[]>();
+        const todayInBangladesh = Raw(
+            (column) =>
+                `${column} >= DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') AND ${column} < DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') + INTERVAL '1 day'`,
+        );
+        if(user.role == "admin"){
+            const getresturent = await this.ordrepo.find({relations:{orderitems:{menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}}} , where:{OrderTime: todayInBangladesh , table:{
+                reservationId:id 
+            }}});
 
-                const getresturent = await this.ordrepo.find({
-                    relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
-                    where: {OrderTime: todayInBangladesh,
-                        table: {
-                            resturantid: id,
-                            resturant: { ownerid: user.userId },
-                        },
-                    },
-                    order: { OrderTime: 'DESC' },
-                });
-               result.Data = getresturent ?? [];
-               result.Message = `${getresturent.length} Orders found`;
-            } catch (e) {
-                result.Message = String(e);
-                result.Success = false;
-            }
-               return result;
+            result.Data = getresturent ?? [];
+            result.Message = `${getresturent.length} Orders found`;
+            return result;
+        }
+
+        const getresturent = await this.ordrepo.find({
+            relations: { orderitems: {menu:true} , table:true , payment:true , addOnOrders:{payment:true , addOnOrderItems:{menu:true}} },
+            where: {OrderTime: todayInBangladesh,
+                table: {
+                    resturantid: id,
+                    resturant: { ownerid: user.userId },
+                },
+            },
+            order: { OrderTime: 'DESC' },
+        });
+        result.Data = getresturent ?? [];
+        result.Message = `${getresturent.length} Orders found`;
+        return result;
     }
 
     async filterOrders( data:filterDto , user:any):Promise<Result<Order[]>> {
-            const result = new Result<Order[]>();
-            try {
-                if(user.role == "admin"){
-                    const getresturent = await this.ordrepo.find({
-                        where:[{table:{resturantid:data.ResturentId}},
-                            {payment:{status:data.paymentstatus}},
-                            {OrderStatus:data.Status}
-                        ]
-                    });
-                
-                result.Data = getresturent ?? [];
-                    result.TotalOrders = getresturent.length;
-                    result.Message = `${getresturent.length} Orders found`;
-                    return result;
-                }
+        const result = new Result<Order[]>();
+        if(user.role == "admin"){
+            const getresturent = await this.ordrepo.find({
+                where:[{table:{resturantid:data.ResturentId}},
+                    {payment:{status:data.paymentstatus}},
+                    {OrderStatus:data.Status}
+                ]
+            });
 
-               const getresturent = await this.ordrepo.find({
-                        where:[{table:{resturantid:data.ResturentId , resturant:{ownerid:user.userId}}},
-                            {payment:{status:data.paymentstatus}},
-                            {OrderStatus:data.Status}
-                        ]
-                    });
-               result.Data = getresturent ?? [];
-                    result.TotalOrders = getresturent.length;
-                    result.Message = `${getresturent.length} Orders found`;
-            } catch (e) {
-                result.Message = String(e);  
-                result.Success = false;
-            }
-               return result;
+            result.Data = getresturent ?? [];
+            result.TotalOrders = getresturent.length;
+            result.Message = `${getresturent.length} Orders found`;
+            return result;
+        }
+
+        const getresturent = await this.ordrepo.find({
+            where:[{table:{resturantid:data.ResturentId , resturant:{ownerid:user.userId}}},
+                {payment:{status:data.paymentstatus}},
+                {OrderStatus:data.Status}
+            ]
+        });
+        result.Data = getresturent ?? [];
+        result.TotalOrders = getresturent.length;
+        result.Message = `${getresturent.length} Orders found`;
+        return result;
     }
+
     async update(data:UpdateOrderDto, user:any):Promise<Result<Order>> {
-            const result = new Result<Order>();
-            try {
-                let order: Order | null;
-                if(user.role == "admin"){
-                    order = await this.ordrepo.findOne({ where: { id: data.id } , relations:{payment:true , table:{resturant:true}}});
-                } else {
-                    order = await this.ordrepo.findOne({
-                        where: {
-                            id: data.id,
-                            table: { resturant: { ownerid: user.userId } },
-                        },relations:{payment:true , table:{resturant:true}}
-                    });
-                }
+        const result = new Result<Order>();
+        let order: Order | null;
+        if(user.role == "admin"){
+            order = await this.ordrepo.findOne({ where: { id: data.id } , relations:{payment:true , table:{resturant:true}}});
+        } else {
+            order = await this.ordrepo.findOne({
+                where: {
+                    id: data.id,
+                    table: { resturant: { ownerid: user.userId } },
+                },relations:{payment:true , table:{resturant:true}}
+            });
+        }
 
-                if(order == null){
-                    result.Message = "No Order Found";
-                    result.Success = false;
-                    return result;
-                }
-                if(data.OrderStatus === OrderStatus.Cancled && order.payment?.status == PaymentStatus.Paid && order.payment.paymentMethode !== paymentMethod.Cash){
-                    const obj:WithdrawalRequestDto = { amount:order.payment.amount , type:WithdrawalType.Refund , paymentMethod:order.payment.paymentMethode , accountNumber:order.payment.acountNumber
-                    } 
-                    const resp = await this.walletService.applywidthdraw(order.table?.resturantid , user.userId , obj);
-                    
-                    if(resp.Success){
-                    result.Data = await this.ordrepo.save(data);
-                    result.Message = "Order updated refund request Submitted";
-                    return result;
-                    }
-                    if(!resp.Success && resp.Message == "Insufficient balance for withdrawal"){
-                        result.Message = "Refund request failed due to insufficient balance";
-                        result.Success = false;
-                    return result;
-                    }
-                    result.Data = await this.ordrepo.save(data);
-                    result.Message = "Order updated but couldent refunt at this moment";
-                    result.Success = false;
-                    return result;
-                }
+        if(order == null){
+            result.Message = "No Order Found";
+            result.Success = false;
+            return result;
+        }
+        if(data.OrderStatus === OrderStatus.Cancled && order.payment?.status == PaymentStatus.Paid && order.payment.paymentMethode !== paymentMethod.Cash){
+            const obj:WithdrawalRequestDto = { amount:order.payment.amount , type:WithdrawalType.Refund , paymentMethod:order.payment.paymentMethode , accountNumber:order.payment.acountNumber
+            };
+            const resp = await this.walletService.applywidthdraw(order.table?.resturantid , user.userId , obj);
 
+            if(resp.Success){
                 result.Data = await this.ordrepo.save(data);
-                result.Message = "Order updated";
-                if (data.OrderStatus === OrderStatus.Ready && order.OrderStatus !== OrderStatus.Ready) {
-                    const notificationError = await this.sendOrderReadyNotification(result.Data);
-                    if (notificationError) {
-                        result.Message = `${result.Message}, but ${notificationError}`;
-                    }
-                }
-            } catch (e) {
-                result.Message = String(e);  
-                result.Success = false;
+                result.Message = "Order updated refund request Submitted";
+                return result;
             }
-               return result;
+            if(!resp.Success && resp.Message == "Insufficient balance for withdrawal"){
+                result.Message = "Refund request failed due to insufficient balance";
+                result.Success = false;
+                return result;
+            }
+            result.Data = await this.ordrepo.save(data);
+            result.Message = "Order updated but couldent refunt at this moment";
+            result.Success = false;
+            return result;
+        }
+
+        result.Data = await this.ordrepo.save(data);
+        result.Message = "Order updated";
+        if (data.OrderStatus === OrderStatus.Ready && order.OrderStatus !== OrderStatus.Ready) {
+            const notificationError = await this.sendOrderReadyNotification(result.Data);
+            if (notificationError) {
+                result.Message = `${result.Message}, but ${notificationError}`;
+            }
+        }
+        return result;
     }
 
     private escapeHtml(value:string):string {
@@ -396,6 +362,15 @@ export class OrderService {
             : `the ready notification email could not be sent: ${mailResult.Message}`;
     }
 
+    private getEffectiveMenuPrice(menuItem: { price: number; discountPrice?: number | null }): number {
+        const original = Number(menuItem.price);
+        const discount = menuItem.discountPrice != null ? Number(menuItem.discountPrice) : null;
+        if (discount !== null && Number.isFinite(discount) && discount > 0 && discount < original) {
+            return discount;
+        }
+        return original;
+    }
+
     async createAddOnOrder(data:AddOnOrderDto):Promise<Result<AddOnOrder>> {
             const result = new Result<AddOnOrder>();
             try {
@@ -439,7 +414,7 @@ export class OrderService {
                         return result;
                     }
 
-                    const price = orderItem.quantity * Number(menuItem.price);
+                    const price = orderItem.quantity * this.getEffectiveMenuPrice(menuItem);
                     orderItem.price = price;
                     orderItem.addOnOrderId = addOnOrderId;
                     orderItem.orderId = undefined;
@@ -540,7 +515,7 @@ export class OrderService {
                     return result;
                 }
 
-                const price = orderItem.quantity * Number(menuItem.price);
+                const price = orderItem.quantity * this.getEffectiveMenuPrice(menuItem);
                 orderItem.price = price;
                 orderItem.orderId = orderId;
                 data.orderdetails.payable += price;

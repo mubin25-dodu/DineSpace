@@ -16,6 +16,9 @@ export class users {
     @Column({ type: "varchar", length: 10 , default:"owner" })
     role: string = "owner";
 
+    @Column({ type: "int", default: 1 })
+    authVersion: number = 1;
+
     @OneToMany(() => Resturant, (restaurant) => restaurant.owner)
     resturants?: Resturant[];
 

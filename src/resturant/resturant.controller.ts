@@ -32,8 +32,9 @@ export class ResturantController {
 
 
   @Get("getAllResturants")
-  async getallres(@Req() req:any):Promise<Result<Resturant[]>>{
-    return  await this.resturantService.getall(req.user);
+  async getallres():Promise<Result<Resturant[]>>{
+    console.log("getAllResturants called");
+    return await this.resturantService.getall();
   }
 
   @Get("getResturentById/:id")

@@ -1,0 +1,18 @@
+export const SEED_CATEGORIES: string[] = [
+  'Appetizers',
+  'Biryani & Rice',
+  'Burgers & Sandwiches',
+  'Curries & Kebabs',
+  'Pizza & Pasta',
+  'Seafood',
+  'Desserts',
+  'Beverages',
+  'Coffee & Tea',
+  'Platters & Combos',
+  'Thai & Asian',
+  'Steaks & Grills',
+  'Salads & Bowls',
+  'Street Food',
+  'Bakery',
+  'Breakfast',
+];

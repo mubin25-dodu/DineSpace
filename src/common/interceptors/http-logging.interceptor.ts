@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { Observable, finalize, tap } from 'rxjs';
+import { isProductionEnv } from '../utils/error-sanitizer.util';
 
 interface HttpRequestMetadata {
   method: string;
@@ -36,21 +37,37 @@ export class HttpLoggingInterceptor implements NestInterceptor {
       : '<unmatched route>';
     const startedAt = Date.now();
     let statusCode = response.statusCode;
+    let failureMessage: string | null = null;
 
     return next.handle().pipe(
       tap({
+        next: (body: unknown) => {
+          if (
+            typeof body === 'object' &&
+            body !== null &&
+            'Success' in body &&
+            (body as { Success?: unknown }).Success === false
+          ) {
+            const rawMessage = (body as { Message?: unknown }).Message;
+            failureMessage =
+              typeof rawMessage === 'string' && rawMessage.trim()
+                ? rawMessage.trim().slice(0, 500)
+                : 'Unknown failure';
+          }
+        },
         error: (exception: unknown) => {
           statusCode =
             exception instanceof HttpException ? exception.getStatus() : 500;
         },
       }),
       finalize(() => {
-        const message = `${request.method} ${path} ${statusCode} ${Date.now() - startedAt}ms`;
+        const suffix = failureMessage ? ` | Success=false: ${failureMessage}` : '';
+        const message = `${request.method} ${path} ${statusCode} ${Date.now() - startedAt}ms${suffix}`;
 
-        if (process.env.NODE_ENV === 'production') {
+        if (isProductionEnv()) {
           if (statusCode >= 500) {
             this.logger.error(message);
-          } else if (statusCode >= 400) {
+          } else if (statusCode >= 400 || failureMessage) {
             this.logger.warn(message);
           } else {
             this.logger.log(message);
@@ -58,7 +75,13 @@ export class HttpLoggingInterceptor implements NestInterceptor {
           return;
         }
 
-        console.log(message);
+        if (statusCode >= 500) {
+          console.error(message);
+        } else if (statusCode >= 400 || failureMessage) {
+          console.warn(message);
+        } else {
+          console.log(message);
+        }
       }),
     );
   }

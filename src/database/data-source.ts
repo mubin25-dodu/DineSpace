@@ -19,5 +19,3 @@ export const AppDataSource = new DataSource({
   ],
   migrations: [resolve(__dirname, 'migrations', '*{.ts,.js}')],
 });
-
-export default AppDataSource;

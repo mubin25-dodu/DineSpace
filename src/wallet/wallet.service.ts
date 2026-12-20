@@ -29,45 +29,39 @@ export class WalletService {
 
     async addtowallet(data:WalletDto, payment?:Payment): Promise<Result<Wallet>> {
         const result = new Result<Wallet>();
-        try{
-            if (payment && payment.status !== PaymentStatus.Paid) {
-                result.Success = false;
-                result.Message = "Payment has not been successful yet. Wallet was not credited.";
-                return result;
-            }
-
-            const getresturent = await this.restaurantrepo.findOne({where:{id:data.restaurantId}});
-            if(getresturent == null){
-                result.Success = false;
-                result.Message = "Resturant not Found";
-                return result;
-            }
-            const getwallet = await this.walletrepo.findOne({where:{restaurantId:data.restaurantId}});
-            let wallet: Wallet;
-            if(getwallet !== null){
-                getwallet.balance = Number(getwallet.balance) + Number(data.balance);
-                wallet = await this.walletrepo.save(getwallet);
-            } else {
-                wallet = await this.walletrepo.save({
-                    restaurantId: data.restaurantId,
-                    balance: data.balance,
-                });
-            }
-
-            if (payment) {
-                payment.walletId = wallet.id;
-                payment.wallet = wallet;
-                await this.paymentrepo.save(payment);
-            }
-
-            result.Data = wallet;
-            result.Message = "Added to wallet";
-            return result;
-        }catch(e){
+        if (payment && payment.status !== PaymentStatus.Paid) {
             result.Success = false;
-            result.Message = String(e);
+            result.Message = "Payment has not been successful yet. Wallet was not credited.";
             return result;
         }
+
+        const getresturent = await this.restaurantrepo.findOne({where:{id:data.restaurantId}});
+        if(getresturent == null){
+            result.Success = false;
+            result.Message = "Resturant not Found";
+            return result;
+        }
+        const getwallet = await this.walletrepo.findOne({where:{restaurantId:data.restaurantId}});
+        let wallet: Wallet;
+        if(getwallet !== null){
+            getwallet.balance = Number(getwallet.balance) + Number(data.balance);
+            wallet = await this.walletrepo.save(getwallet);
+        } else {
+            wallet = await this.walletrepo.save({
+                restaurantId: data.restaurantId,
+                balance: data.balance,
+            });
+        }
+
+        if (payment) {
+            payment.walletId = wallet.id;
+            payment.wallet = wallet;
+            await this.paymentrepo.save(payment);
+        }
+
+        result.Data = wallet;
+        result.Message = "Added to wallet";
+        return result;
     }
 
     async creditWallet(
@@ -113,33 +107,25 @@ export class WalletService {
 
     async getall(resid:string , userId:string): Promise<Result<Wallet>> {
         const result = new Result<Wallet>();
-        try{
-            const resowner = await this.restaurantrepo.findOne({where:{id:resid , ownerid:userId}});
-            if(resowner == null){
-                result.Message = "Couldent Find the Resturent Under Your Name";
-                result.Success = false;
-                return result;
-            }
-            const wallet = await this.walletrepo.findOne({where:{restaurantId:resid} , relations:{withdrawalRequests:true}});
-            if(wallet == null){
-                result.Message = "Wallet not found";
-                result.Success = false;
-                return result;
-            }
-            result.Data = wallet;
-            return result;
-            
-        }catch(e){
+        const resowner = await this.restaurantrepo.findOne({where:{id:resid , ownerid:userId}});
+        if(resowner == null){
+            result.Message = "Couldent Find the Resturent Under Your Name";
             result.Success = false;
-            result.Message = String(e);
             return result;
         }
+        const wallet = await this.walletrepo.findOne({where:{restaurantId:resid} , relations:{withdrawalRequests:true}});
+        if(wallet == null){
+            result.Message = "Wallet not found";
+            result.Success = false;
+            return result;
+        }
+        result.Data = wallet;
+        return result;
     }
 
     async getAllWithdrawals(status?: WithdrawalStatus): Promise<Result<WithdrawalRequest[]>> {
         const result = new Result<WithdrawalRequest[]>();
-        try {
-            result.Data = await this.withdrawalRequestrepo.find({
+        result.Data = await this.withdrawalRequestrepo.find({
             where: {
                 type: WithdrawalType.Withdraw,
                 ...(status ? { status } : {}),
@@ -147,13 +133,9 @@ export class WalletService {
             relations: { wallet: { restaurant: true } },
             order: { createdAt: "DESC" },
         });
-            result.Message = status
-                ? `Withdrawal requests with status ${status} retrieved`
-                : "Withdrawal requests retrieved";
-        } catch (e) {
-            result.Success = false;
-            result.Message = String(e);
-        }
+        result.Message = status
+            ? `Withdrawal requests with status ${status} retrieved`
+            : "Withdrawal requests retrieved";
         return result;
     }
 

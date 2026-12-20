@@ -19,6 +19,9 @@ export class menu{
     @Column({type:'decimal' , nullable:false })
     price!:number;
 
+    @Column({type:'decimal' , nullable:true })
+    discountPrice?: number | null;
+
     @Column({type:'varchar' , nullable:true , length:255 })
     description!:string;
     @Column({type:'boolean' , nullable:false , default:true })

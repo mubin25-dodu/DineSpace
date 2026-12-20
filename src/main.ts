@@ -25,15 +25,20 @@ async function bootstrap() {
     .build();
 
 
-    app.enableCors({
-      origin: [
-    "http://localhost:3000",
-    "https://dinespace.mu-bin.dev"
-  ],
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
-    });
+  const allowedOrigins = (
+    process.env.ALLOWED_ORIGINS ||
+    'http://localhost:3000,https://dinespace.mu-bin.dev'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.enableCors({
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+  });
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('Api', app, document, {

@@ -8,9 +8,10 @@ import { ProductionFileLogger } from './common/logging/file-error-logger';
 import { isProductionEnv } from './common/utils/error-sanitizer.util';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    ...(isProductionEnv() ? { logger: new ProductionFileLogger() } : {}),
-  });
+  const app = await NestFactory.create(AppModule);
+  if (isProductionEnv()) {
+    app.useLogger(new ProductionFileLogger());
+  }
   app.useGlobalPipes(new ValidationPipe({
     whitelist:true,
     forbidNonWhitelisted:true,

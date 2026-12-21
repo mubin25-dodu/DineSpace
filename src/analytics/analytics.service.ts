@@ -82,10 +82,7 @@ export class AnalyticsService {
         'menu.price AS "menuPrice"',
       ])
       .addSelect('COALESCE(SUM(orderitems.quantity), 0)', 'totalItemsSold')
-      .addSelect(
-        'COALESCE(SUM(orderitems.price * orderitems.quantity), 0)',
-        'totalRevenue',
-      )
+      .addSelect('COALESCE(SUM(orderitems.price), 0)', 'totalRevenue')
       .groupBy('menu.id')
       .addGroupBy('menu.itemName')
       .addGroupBy('menu.price')

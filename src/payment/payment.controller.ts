@@ -51,6 +51,17 @@ export class PaymentController {
     return this.paymentService.getallByResturent(Resturentid , req.user);
   }
 
+  @UseGuards(jwtGuard, RolesGuard)
+  @ApiBearerAuth('bearerAuth')
+  @Roles('admin', 'owner')
+  @Get('todaysTransactions/:Resturentid')
+  getTodaysTransactions(
+    @Param('Resturentid') Resturentid: string,
+    @Req() req: any,
+  ): Promise<Result<Payment[]>> {
+    return this.paymentService.getTodaysTransactions(Resturentid, req.user);
+  }
+
   @UseGuards(jwtGuard , RolesGuard)
   @ApiBearerAuth('bearerAuth')
   @Roles("admin" , "owner")

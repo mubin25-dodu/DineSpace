@@ -50,7 +50,7 @@ export class Payment{
     @JoinColumn({ name: "walletId" })
     wallet?: Wallet;
 
-    @Column({type:Date , default: new Date()})
+    @CreateDateColumn({ name: "createdat", type: "timestamp", default: () => "CURRENT_TIMESTAMP" })
     createdat!:Date;
 
     @DeleteDateColumn({ nullable: true })

@@ -94,6 +94,43 @@ export class PaymentService {
     return result;
   }
 
+  async getTodaysTransactions(
+    resturentId: string,
+    user: any,
+  ): Promise<Result<Payment[]>> {
+    const result = new Result<Payment[]>();
+    const qb = this.paymentrepo
+      .createQueryBuilder('payment')
+      .leftJoin('payment.order', 'ord')
+      .leftJoin('ord.table', 'ordTable')
+      .leftJoin('ordTable.resturant', 'ordRest')
+      .leftJoin('payment.addOnOrder', 'addOn')
+      .leftJoin('addOn.order', 'parentOrd')
+      .leftJoin('parentOrd.table', 'addOnTable')
+      .leftJoin('addOnTable.resturant', 'addOnRest')
+      .where(
+        `payment.createdat >= DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') AND payment.createdat < DATE_TRUNC('day', NOW() AT TIME ZONE 'Asia/Dhaka') + INTERVAL '1 day'`,
+      );
+
+    if (user.role === 'admin') {
+      qb.andWhere(
+        '(ordTable.resturantid = :resturentId OR addOnTable.resturantid = :resturentId)',
+        { resturentId },
+      );
+    } else {
+      qb.andWhere(
+        '((ordTable.resturantid = :resturentId AND ordRest.ownerid = :ownerId) OR (addOnTable.resturantid = :resturentId AND addOnRest.ownerid = :ownerId))',
+        { resturentId, ownerId: user.userId },
+      );
+    }
+
+    const payments = await qb.orderBy('payment.createdat', 'DESC').getMany();
+
+    result.Data = payments;
+    result.Message = `${payments.length} transactions found today`;
+    return result;
+  }
+
   async getMonthlyPayments(
     resturentId: string,
     month: string,

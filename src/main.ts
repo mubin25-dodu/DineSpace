@@ -4,9 +4,13 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionFilter } from './common/filter/http-exception.filter';
+import { ProductionFileLogger } from './common/logging/file-error-logger';
+import { isProductionEnv } from './common/utils/error-sanitizer.util';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    ...(isProductionEnv() ? { logger: new ProductionFileLogger() } : {}),
+  });
   app.useGlobalPipes(new ValidationPipe({
     whitelist:true,
     forbidNonWhitelisted:true,

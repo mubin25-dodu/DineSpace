@@ -25,5 +25,4 @@ jobs:
             git pull --ff-only origin main
             npm ci
             npm run build
-            npm run migration:run:prod
             pm2 restart dinespace --update-env

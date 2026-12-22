@@ -20,8 +20,10 @@ jobs:
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -euo pipefail
             cd ~/DineSpace
-            git pull origin main
+            git pull --ff-only origin main
             npm ci
             npm run build
-            pm2 restart dinespace
+            npm run migration:run:prod
+            pm2 restart dinespace --update-env
